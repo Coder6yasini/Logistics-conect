@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Logistics PWA Pro</title>
+
+<!-- PWA META -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0f172a;
+    color:white;
+}
+
+/* HEADER */
+.nav{
+    background:#111827;
+    padding:15px;
+    text-align:center;
+    font-weight:bold;
+    color:#00ffd5;
+}
+
+/* CONTAINERS */
+.box{
+    width:320px;
+    margin:20px auto;
+    background:#1f2937;
+    padding:20px;
+    border-radius:12px;
+}
+
+.container{
+    display:none;
+    padding:15px;
+}
+
+/* INPUT */
+input,select{
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    border:none;
+    border-radius:6px;
+}
+
+/* BUTTON */
+button{
+    width:100%;
+    padding:10px;
+    background:#00ffd5;
+    border:none;
+    font-weight:bold;
+    border-radius:8px;
+    margin-top:5px;
+}
+
+/* CARD */
+.card{
+    background:#1f2937;
+    padding:12px;
+    margin:10px 0;
+    border-radius:10px;
+    border-left:4px solid #00ffd5;
+}
+
+/* ADMIN PANEL */
+.admin{
+    background:#111827;
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+}
+
+.stat{
+    background:#1f2937;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.stat h2{
+    margin:5px 0;
+    color:#00ffd5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="nav">🚚 Logistics Connect PWA</div>
+
+<!-- LOGIN -->
+<div id="loginBox" class="box">
+    <h3>Login</h3>
+    <input id="email" placeholder="Email">
+    <input id="pass" type="password" placeholder="Password">
+
+    <select id="role">
+        <option value="customer">Customer</option>
+        <option value="driver">Driver</option>
+        <option value="admin">Admin</option>
+    </select>
+
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="container">
+
+    <h2 id="welcome">Dashboard</h2>
+
+    <button onclick="showPost()">➕ Post Shipment</button>
+    <button onclick="loadJobs()">📦 View Jobs</button>
+    <button onclick="showAdmin()" style="background:#ff3b3b;">🛠 Admin Panel</button>
+
+    <!-- POST -->
+    <div id="postBox" class="box" style="display:none;">
+        <input id="cargo" placeholder="Cargo">
+        <input id="from" placeholder="From">
+        <input id="to" placeholder="To">
+        <button onclick="post()">Post</button>
+    </div>
+
+    <div id="jobs"></div>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="admin" style="display:none;">
+        <h3>🛠 Admin Dashboard</h3>
+
+        <div class="grid">
+            <div class="stat">
+                <h2 id="totalJobs">0</h2>
+                <p>Total Jobs</p>
+            </div>
+
+            <div class="stat">
+                <h2 id="activeDrivers">0</h2>
+                <p>Drivers</p>
+            </div>
+
+            <div class="stat">
+                <h2 id="activeJobs">0</h2>
+                <p>Active Jobs</p>
+            </div>
+
+            <div class="stat">
+                <h2 id="completed">0</h2>
+                <p>Completed</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "PASTE",
+  authDomain: "PASTE",
+  projectId: "PASTE",
+  storageBucket: "PASTE",
+  messagingSenderId: "PASTE",
+  appId: "PASTE"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const jobsRef = collection(db,"shipments");
+
+let role = "customer";
+
+/* LOGIN */
+window.login = () => {
+    role = document.getElementById("role").value;
+
+    loginBox.style.display="none";
+    dashboard.style.display="block";
+
+    welcome.innerText = "Logged in as: " + role;
+};
+
+/* POST */
+window.post = async () => {
+    await addDoc(jobsRef,{
+        cargo:cargo.value,
+        from:from.value,
+        to:to.value,
+        status:"available"
+    });
+
+    alert("Posted 🚚");
+    loadJobs();
+};
+
+/* LOAD JOBS */
+window.loadJobs = async () => {
+
+    jobs.innerHTML="Loading...";
+
+    const data = await getDocs(jobsRef);
+
+    let total = data.size;
+    let active = 0;
+    let completed = 0;
+
+    jobs.innerHTML="";
+
+    data.forEach(d=>{
+        let s = d.data();
+
+        if(s.status==="available") active++;
+        if(s.status==="completed") completed++;
+
+        jobs.innerHTML += `
+        <div class="card">
+            <b>${s.cargo}</b><br>
+            ${s.from} → ${s.to}<br>
+            Status: ${s.status}
+        </div>
+        `;
+    });
+
+    totalJobs.innerText = total;
+    activeJobs.innerText = active;
+    completed.innerText = completed;
+    activeDrivers.innerText = "1+";
+};
+
+/* ADMIN */
+window.showAdmin = () => {
+    adminPanel.style.display = "block";
+};
+
+/* UI */
+window.showPost = () => {
+    postBox.style.display = "block";
+};
+
+</script>
+
+</body>
+</html>
